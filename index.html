@@ -316,7 +316,7 @@ function drawRec(){
   box.appendChild(svg);
 }
 
-let tdata=[],hzones=null,lockW=120;
+let tdata=[],hzones=null,lockW=120,tsig='';
 const TCOL=['#d9b27c','#8ec5ff','#ff8fb1'];
 const HZ=[['Z2',124,'#4a90d9'],['Z3',136,'#3fb37f'],['Z4',148,'#e6c229'],['Z5',160,'#f0903a']];
 function hrAt(st,w){if(w<st[0][0]||w>st[st.length-1][0])return null;for(let i=0;i<st.length-1;i++)if(w<=st[i+1][0]){const a=st[i],b=st[i+1];return a[1]+(b[1]-a[1])*(w-a[0])/(b[0]-a[0])}return st[st.length-1][1]}
@@ -345,29 +345,32 @@ function drawTests(){
       svg.appendChild(mk('path',{d:'M'+fx+' '+(Tp-14)+'l6 6l-6 6l-6 -6z',fill:c}));
       const left=i%2===0;svg.appendChild(mk('text',{x:left?fx-9:fx+9,y:Tp-7,'text-anchor':left?'end':'start','font-size':11,fill:c},'FTP '+t.ftp+' W'))}
   });
-  const lw=Math.max(x0,Math.min(x1,lockW));
-  svg.appendChild(mk('line',{x1:X(lw),x2:X(lw),y1:Tp,y2:H-B,stroke:'#fff','stroke-width':1.6,'stroke-opacity':.9}));
-  const rows=[];
-  T.forEach((t,i)=>{const hr=hrAt(t.steps,lw);rows.push(hr);if(hr==null)return;const c=TCOL[i%TCOL.length];
-    svg.appendChild(mk('circle',{cx:X(lw),cy:Y(hr),r:5.5,fill:c,stroke:'#fff','stroke-width':1.5}));
-    svg.appendChild(mk('text',{x:X(lw)+(X(lw)>W-70?-10:10),y:Y(hr)+4,'text-anchor':X(lw)>W-70?'end':'start','font-size':12,'font-weight':600,fill:c},Math.round(hr)))});
+  const lockLine=mk('line',{y1:Tp,y2:H-B,stroke:'#fff','stroke-width':1.6,'stroke-opacity':.9});svg.appendChild(lockLine);
+  const marks=T.map((t,i)=>{const c=TCOL[i%TCOL.length],dot=mk('circle',{r:5.5,fill:c,stroke:'#fff','stroke-width':1.5}),txt=mk('text',{'font-size':12,'font-weight':600,fill:c});svg.append(dot,txt);return{dot,txt}});
   box.appendChild(svg);
   const bar=el('div','lockbar'),dn=el('button',null,'−'),up=el('button',null,'+'),rg=document.createElement('input'),lab=el('div','w','');
   dn.setAttribute('aria-label','Lower locked power');up.setAttribute('aria-label','Raise locked power');
-  rg.type='range';rg.min=70;rg.max=180;rg.step=10;rg.value=Math.round(lw/10)*10;rg.setAttribute('aria-label','Locked power in watts');
-  lab.textContent='Lock '+lw+' W';
-  const go=v=>{lockW=Math.max(70,Math.min(180,Math.round(v/10)*10));drawTests();const r=$('ftpbox').querySelector('input[type=range]');if(r)r.focus({preventScroll:true})};
-  rg.oninput=()=>go(+rg.value);dn.onclick=()=>go(lw-10);up.onclick=()=>go(lw+10);
+  rg.type='range';rg.min=70;rg.max=180;rg.step=10;rg.setAttribute('aria-label','Locked power in watts');
   bar.append(dn,rg,up,lab);box.appendChild(bar);
-  T.forEach((t,i)=>{
-    const hr=rows[i],d=el('div','trow'),dot=el('i');dot.style.background=TCOL[i%TCOL.length];
+  const cells=T.map((t,i)=>{
+    const d=el('div','trow'),dot=el('i');dot.style.background=TCOL[i%TCOL.length];
     const mid=el('div');mid.appendChild(el('b',null,new Date(t.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})));
     const fd=i>0?t.ftp-T[0].ftp:0;mid.appendChild(el('small',null,'FTP '+t.ftp+' W'+(i>0?' ('+(fd>=0?'+':'−')+Math.abs(fd)+' W)':'')));
-    const dl=el('div','delta');
-    if(hr==null)dl.textContent='no data at '+lw+' W';
-    else{dl.textContent=Math.round(hr)+' bpm · '+zoneOf(hr)}
-    d.append(dot,mid,dl);box.appendChild(d);
+    const dl=el('div','delta');d.append(dot,mid,dl);box.appendChild(d);return dl;
   });
+  const paint=v=>{
+    const w=Math.max(70,Math.min(180,Math.round(v/10)*10));lockW=w;rg.value=w;lab.textContent='Lock '+w+' W';
+    lockLine.setAttribute('x1',X(w));lockLine.setAttribute('x2',X(w));
+    T.forEach((t,i)=>{const hr=hrAt(t.steps,w),m=marks[i];
+      m.dot.style.display=m.txt.style.display=hr==null?'none':'';
+      if(hr==null){cells[i].textContent='no data at '+w+' W';return}
+      const right=X(w)>W-70;m.dot.setAttribute('cx',X(w));m.dot.setAttribute('cy',Y(hr));
+      m.txt.setAttribute('x',X(w)+(right?-10:10));m.txt.setAttribute('y',Y(hr)+4);m.txt.setAttribute('text-anchor',right?'end':'start');m.txt.textContent=Math.round(hr);
+      cells[i].textContent=Math.round(hr)+' bpm · '+zoneOf(hr)});
+  };
+  rg.addEventListener('input',()=>paint(+rg.value));
+  dn.onclick=()=>paint(lockW-10);up.onclick=()=>paint(lockW+10);
+  paint(lockW);
   const zt=el('div','zt');['HR power','Z2 124','Z3 136','Z4 148','Z5 160'].forEach((x,i)=>zt.appendChild(el('div','h'+(i?'':' n'),x)));
   T.forEach((t,i)=>{const n=el('div','n',new Date(t.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}));n.style.color=TCOL[i%TCOL.length];zt.appendChild(n);HZ.forEach(z=>zt.appendChild(el('div',null,pwAt(t.steps,z[1])+' W')))});
   box.appendChild(zt);
@@ -381,9 +384,9 @@ async function load(){
     const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});
     if(!r.ok)throw new Error(r.status);
     const d=await r.json();
-    FTP=d.ftp||FTP;events=d.events||[];fdata=d.form||null;tdata=d.tests||[];hzones=d.hrZones||null;
+    FTP=d.ftp||FTP;events=d.events||[];fdata=d.form||null;const ts=JSON.stringify(d.tests||[]);tdata=d.tests||[];hzones=d.hrZones||null;
     $('status').textContent='Updated '+new Date(d.updatedAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-    render();drawForm();drawTests();
+    render();drawForm();if(ts!==tsig){tsig=ts;drawTests()}
   }catch(e){$('status').textContent='Couldn’t load data.json.'}
 }
 // Clears a key saved by the earlier live-chart version of this page.
