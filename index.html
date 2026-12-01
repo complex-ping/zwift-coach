@@ -365,7 +365,7 @@ function drawTests(){
     const fd=i>0?t.ftp-T[0].ftp:0;mid.appendChild(el('small',null,'FTP '+t.ftp+' W'+(i>0?' ('+(fd>=0?'+':'−')+Math.abs(fd)+' W)':'')));
     const dl=el('div','delta');
     if(hr==null)dl.textContent='no data at '+lw+' W';
-    else{const base=rows[0],txt=Math.round(hr)+' bpm · '+zoneOf(hr);dl.textContent=txt+(i>0&&base!=null?' · '+(hr-base>=0?'+':'−')+Math.abs(Math.round(hr-base)):'')}
+    else{dl.textContent=Math.round(hr)+' bpm · '+zoneOf(hr)}
     d.append(dot,mid,dl);box.appendChild(d);
   });
   const zt=el('div','zt');['HR power','Z2 124','Z3 136','Z4 148','Z5 160'].forEach((x,i)=>zt.appendChild(el('div','h'+(i?'':' n'),x)));
