@@ -284,7 +284,7 @@ WEEKS = [
     ("Build 1", None, vo2_long(5, 4, 108, 3), endurance(6)),
     ("Build 1", on(vo2_long(5, 4, 108, 2), "tue"), None, on(sweet_long(3, 12, 90, 4), "sun")),
     ("Build 1", on(vo2_long(5, 4, 108, 2, 0, 60), "thu"), None, on(sweet_long(3, 15, 90, 3, 60), "sat")),
-    ("Capped", on(ramp_test(), "tue"), None, on(sized(threshold(1, 15, 78, 4, 0, 60)), "sat")),
+    ("Capped", on(ramp_test(), "tue"), None, on(sized(threshold(1, 15, 88, 4, 0, 60)), "sat")),
     ("Build 1", on(sized(vo2(5, 4, 106, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 76, 4, 0, 60)), "sat")),
     ("Build 1", on(sized(vo2(5, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
     ("Build 1", on(sized(vo2(6, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),

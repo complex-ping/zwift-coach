@@ -60,7 +60,7 @@ Change one variable at a time, in this order: complete all reps, add time in zon
 
 | Week of | Tuesday | Saturday |
 |---|---|---|
-| Nov 30 | Ramp test (done) | Tempo 1×15 + endurance, 119 min (Z2-3 limited by the cap) |
+| Nov 30 | Ramp test (done) | Sweet spot 1×15 at 88% + endurance, 119 min (Z2-3 limited by the cap) |
 | Dec 7 | VO2max 5×4 at 106% | Tempo 2×20 at 76% |
 | Dec 14 | VO2max 5×4 at 108% | Tempo 2×20 at 78% |
 | Dec 21 | VO2max 6×4 at 108% | Tempo 3×15 at 76% |
