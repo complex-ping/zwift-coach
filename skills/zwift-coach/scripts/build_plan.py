@@ -56,7 +56,7 @@ def vo2(reps, minutes, pct, tail, rest_pct=55):
 
 
 def threshold(reps, minutes, pct, rest, tail, rest_pct=55):
-    label = "Sweet Spot" if pct <= 90 else "Threshold"
+    label = "Tempo" if pct <= 82 else "Sweet Spot" if pct <= 90 else "Threshold"
     return {
         "name": f"{label} {reps}×{minutes}",
         "type": "sweet-spot" if pct <= 90 else "threshold",
@@ -220,20 +220,62 @@ def total_minutes(workout):
     return sum(st["sec"] for st in flat_steps(workout)) / 60
 
 
-def fill(workout, cap=MAX_RIDE_MIN, base=60, lift=70):
-    """Add zone 2 time after the main set, up to the daily cap. Z2-3 gives way first, never the intervals."""
-    room = int(cap - total_minutes(workout))
-    blocks, rest = divmod(max(room, 0), 15)
+def fill_minutes(workout, minutes, base=60, lift=70):
+    """Add zone 2 endurance (with short tempo lifts) before the cooldown."""
+    blocks, rest = divmod(max(int(minutes), 0), 15)
     secs = []
     if blocks:
         secs.append(section("Endurance", [steady(12, base), steady(3, lift)], blocks))
     if rest >= 5:
         secs.append(section("Endurance", [steady(rest, base)]))
     if secs:
-        workout["name"] += " + Endurance"
-        workout["notes"] += " Then settle into steady zone 2. Short on time? Cut the endurance, not the intervals."
-        workout["sections"][2:2] = secs
+        if "Endurance" not in workout["name"]:
+            workout["name"] += " + Endurance"
+        workout["sections"][-1:-1] = secs
     return workout
+
+
+def sized(workout):
+    """Mark a workout whose endurance time is chosen per week to land on the weekly Z2-3 target."""
+    workout["sized"] = True
+    return workout
+
+
+Z23_AIM = 160  # estimated minutes; the model runs a few minutes high on VO2max days, and the target is 150
+SAT_SHARE = 0.6
+
+
+def size_week(workouts, ftp, cap=MAX_RIDE_MIN, aim=Z23_AIM):
+    """Add endurance to the flagged workouts of one week: just enough for the Z2-3 aim, never past the cap."""
+    todo = [w for w in workouts if w.get("sized")]
+    fixed = [w for w in workouts if not w.get("sized")]
+    if not todo:
+        return
+    have = sum(hr_minutes(w, ftp)[0] for w in workouts)
+    need = max(0, aim - have)
+    room = [max(0, int(cap - total_minutes(w))) for w in todo]
+    share = [SAT_SHARE if i == len(todo) - 1 else (1 - SAT_SHARE) / max(1, len(todo) - 1) for i in range(len(todo))]
+    add = [min(room[i], int(round(need * share[i] / 5)) * 5) for i in range(len(todo))]
+    # hand what one ride cannot take to the others, then top up in 5-minute steps while short
+    for _ in range(40):
+        got = sum(hr_minutes(fill_minutes(copy_workout(w), add[i]), ftp)[0] for i, w in enumerate(todo)) \
+            + sum(hr_minutes(w, ftp)[0] for w in fixed)
+        if got >= aim:
+            break
+        grown = False
+        for i in sorted(range(len(todo)), key=lambda k: -share[k]):
+            if add[i] + 5 <= room[i]:
+                add[i] += 5; grown = True; break
+        if not grown:
+            break
+    for i, w in enumerate(todo):
+        fill_minutes(w, add[i])
+        w.pop("sized", None)
+
+
+def copy_workout(w):
+    import copy
+    return copy.deepcopy(w)
 
 
 # One row per training week, Monday first: (phase, key day, threshold day, endurance day).
@@ -242,16 +284,16 @@ WEEKS = [
     ("Build 1", None, vo2_long(5, 4, 108, 3), endurance(6)),
     ("Build 1", on(vo2_long(5, 4, 108, 2), "tue"), None, on(sweet_long(3, 12, 90, 4), "sun")),
     ("Build 1", on(vo2_long(5, 4, 108, 2, 0, 60), "thu"), None, on(sweet_long(3, 15, 90, 3, 60), "sat")),
-    ("Capped", on(ramp_test(), "tue"), None, on(fill(threshold(1, 15, 90, 4, 0, 60)), "sat")),
-    ("Build 1", on(fill(vo2(5, 4, 108, 0, 60)), "tue"), None, on(fill(threshold(2, 15, 88, 4, 0, 60)), "sat")),
-    ("Build 1", on(fill(vo2(5, 4, 110, 0, 60)), "tue"), None, on(fill(threshold(3, 12, 88, 4, 0, 60)), "sat")),
-    ("Build 1", on(fill(vo2(6, 4, 108, 0, 60)), "tue"), None, on(fill(threshold(2, 20, 88, 4, 0, 60)), "sat")),
-    ("Build 1", on(fill(vo2(5, 4, 108, 0, 60)), "tue"), None, on(fill(threshold(2, 15, 90, 4, 0, 60)), "sat")),
-    ("Build 2", on(fill(vo2(5, 5, 106, 0, 60)), "tue"), None, on(fill(threshold(3, 12, 90, 4, 0, 60)), "sat")),
-    ("Build 2", on(fill(vo2(6, 4, 110, 0, 60)), "tue"), None, on(fill(threshold(2, 20, 90, 4, 0, 60)), "sat")),
-    ("Build 2", on(fill(vo2(5, 5, 108, 0, 60)), "tue"), None, on(fill(threshold(3, 15, 88, 4, 0, 60)), "sat")),
-    ("Build 2", on(fill(vo2(6, 4, 112, 0, 60)), "tue"), None, on(fill(threshold(2, 20, 92, 4, 0, 60)), "sat")),
-    ("Test", on(ramp_test(80), "tue"), None, on(fill(threshold(2, 12, 88, 4, 0, 60)), "sat")),
+    ("Capped", on(ramp_test(), "tue"), None, on(sized(threshold(1, 15, 78, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(5, 4, 106, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 76, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(5, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(6, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(5, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(5, 5, 106, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(6, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 25, 76, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(5, 5, 108, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 78, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(6, 4, 112, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Test", on(sized(ramp_test()), "tue"), None, on(sized(threshold(2, 12, 78, 4, 0, 60)), "sat")),
 ]
 
 SLOTS = ("key", "threshold", "endurance")
@@ -308,6 +350,7 @@ def build(athlete):
     workouts, weeks = [], []
     for w, (phase, *slots) in enumerate(WEEKS):
         monday = first_monday + timedelta(weeks=w)
+        size_week([x for x in slots if x is not None], athlete.get("ftp", 135))
         rides = []
         for slot, workout in zip(SLOTS, slots):
             if workout is None:

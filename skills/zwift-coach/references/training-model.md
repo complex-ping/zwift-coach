@@ -45,10 +45,10 @@ A ramp test can overstate FTP for riders with a strong anaerobic capacity. If th
 
 ## Weekly structure
 
-Rides are Tuesday and Saturday (gym Mon/Wed/Fri). Two rides a week, each at most 120 minutes:
+Rides are Tuesday and Saturday (gym Mon/Wed/Fri), at most 120 minutes each. 120 is a ceiling, not a goal: `build_plan.py` sizes each week's zone 2 so the estimate lands near 160 minutes in Z2-3 (the target is 150), which makes weeks of about 200-230 minutes. A week cannot fit in much less: 150 minutes in Z2-3 plus 15 in Z4-5 plus warmups and rests is about 190 minutes.
 
-- **Tuesday:** VO2max reps (4-5 minutes at 106-112% FTP) plus zone 2.
-- **Saturday:** sweet spot or threshold (88-92% FTP) plus zone 2.
+- **Tuesday:** VO2max reps (4-5 minutes at 106-112% FTP) plus zone 2. These give most of the Z4-5 time (about 20-27 estimated minutes).
+- **Saturday:** tempo at 76-78% FTP (HR mostly 136-147, so it counts as Z2-3, with some drift into Z4) plus zone 2.
 
 No recovery weeks (athlete's choice). Every week must meet both HR-zone targets. Watch form and fatigue instead, and use the Adjust load table in SKILL.md.
 
@@ -60,15 +60,15 @@ Change one variable at a time, in this order: complete all reps, add time in zon
 
 | Week of | Tuesday | Saturday |
 |---|---|---|
-| Nov 30 | Ramp test (done) | Sweet spot 1×15 + endurance, 120 min |
-| Dec 7 | VO2max 5×4 at 108% | Sweet spot 2×15 at 88% |
-| Dec 14 | VO2max 5×4 at 110% | Sweet spot 3×12 at 88% |
-| Dec 21 | VO2max 6×4 at 108% | Sweet spot 2×20 at 88% |
-| Dec 28 | VO2max 5×4 at 108% | Sweet spot 2×15 at 90% |
-| Jan 4 | VO2max 5×5 at 106% | Sweet spot 3×12 at 90% |
-| Jan 11 | VO2max 6×4 at 110% | Sweet spot 2×20 at 90% |
-| Jan 18 | VO2max 5×5 at 108% | Sweet spot 3×15 at 88% |
-| Jan 25 | VO2max 6×4 at 112% | Threshold 2×20 at 92% |
-| Feb 1 | Ramp test + 80 min easy | Sweet spot 2×12 at 88% |
+| Nov 30 | Ramp test (done) | Tempo 1×15 + endurance, 119 min (Z2-3 limited by the cap) |
+| Dec 7 | VO2max 5×4 at 106% | Tempo 2×20 at 76% |
+| Dec 14 | VO2max 5×4 at 108% | Tempo 2×20 at 78% |
+| Dec 21 | VO2max 6×4 at 108% | Tempo 3×15 at 76% |
+| Dec 28 | VO2max 5×4 at 110% | Tempo 2×20 at 78% |
+| Jan 4 | VO2max 5×5 at 106% | Tempo 3×15 at 76% |
+| Jan 11 | VO2max 6×4 at 110% | Tempo 2×25 at 76% |
+| Jan 18 | VO2max 5×5 at 108% | Tempo 3×15 at 78% |
+| Jan 25 | VO2max 6×4 at 112% | Tempo 2×20 at 78% |
+| Feb 1 | Ramp test + 45 min easy | Tempo 2×12 at 78% |
 
-Every ride is filled with zone 2 up to 120 minutes. Estimated weekly minutes: Z2-3 158-183, Z4-5 28-70.
+Estimated weekly minutes: Z2-3 about 160, Z4-5 about 19-52. Rides run 80-120 minutes.

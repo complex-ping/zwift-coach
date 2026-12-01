@@ -30,7 +30,7 @@ Work on the app that coaches one athlete: a static page, a plan generator, and a
    ```bash
    python3 -I skills/zwift-coach/scripts/build_plan.py --athlete athlete.json --out-events events.json --out-page data.json --actuals actuals.json --today YYYY-MM-DD
    ```
-   Exit code 0 and no `MISSES TARGET`. Targets are minutes by heart rate (Z2-3 = 124-147 bpm, Z4-5 = 148+), estimated by `hr_minutes`; every ride stays at or under 120 minutes. If minutes must go, cut zone 2-3 before zone 4-5.
+   Exit code 0 and no `MISSES TARGET`. Targets are minutes by heart rate (Z2-3 = 124-147 bpm, Z4-5 = 148+), estimated by `hr_minutes`; every ride stays at or under 120 minutes, but 120 is a ceiling: weeks are sized to the targets (about 200-230 minutes), not filled. If the cap forces a cut, trim zone 2-3 before zone 4-5.
 3. Sync Intervals.icu (see the quirks in the notes): compare `events.json` with `icu_get_calendar_events`, then update, move, delete or create so the calendar matches. Ask before deleting anything the athlete may have edited, and before moving more than a week of rides. Past dates are never touched.
 4. Update `skills/zwift-coach/references/training-model.md` (block table) if the structure changed, then publish (below).
 

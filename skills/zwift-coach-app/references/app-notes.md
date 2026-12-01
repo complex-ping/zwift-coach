@@ -20,7 +20,7 @@
 
 ## Plan generator
 
-- Workouts are built from `steady`, `ramp`, `section`, and the helpers `vo2`, `threshold`, `fill`, `ramp_test`. `fill` adds zone 2 up to the 120-minute cap (endurance at 60% FTP, 70% lifts).
+- Workouts are built from `steady`, `ramp`, `section`, and the helpers `vo2`, `threshold`, `fill`, `ramp_test`. `sized(...)` marks a ride whose zone 2 is chosen per week by `size_week` to reach about 160 estimated Z2-3 minutes (Z23_AIM), 60% of it on Saturday, never past the 120-minute cap. 120 is a ceiling, not a target. `fill_minutes` adds endurance (60% FTP, 70% lifts) before the cooldown.
 - `on(workout, "tue")` pins a day; otherwise the slot's day from `athlete.json` applies. Pinned days win.
 - `metrics(workout, ftp)` uses the HR model when `athlete.json` has `hr_zone_targets: true`. The model constants (`HR_CURVE`, `HR_TAU`, `HR_DRIFT`) were fitted to Oct-Dec 2026 rides at 4-minute reps and 12-20 minute sweet spot. Refit them if new rides disagree by more than about 5 minutes.
 - The "Capped" phase is exempt from the Z2-3 target: a ramp-test day cannot reach 150 minutes inside 120.
