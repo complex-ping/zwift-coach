@@ -64,8 +64,6 @@ dt{opacity:.75}dd{margin:0}
 .delta{font:13px "Space Mono",ui-monospace,monospace;text-align:right}
 .zt{display:grid;grid-template-columns:minmax(70px,1.1fr) repeat(4,1fr);gap:2px 8px;margin-top:12px;font-size:12px}
 .zt div{padding:4px 0;border-top:1px solid rgba(255,255,255,.12)}.zt .h{opacity:.75;border-top:0}.zt .n{opacity:.9}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
-.chips button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 11px;font-size:12px;color:inherit}
 #agenda{display:none}
 .aw{margin-top:16px}.awh{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:4px}
 .awh h3{font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-weight:400;font-size:24px;margin:2px 0 0}
@@ -215,7 +213,7 @@ function drawForm(){
   const fit=$('fit'),box=$('fchart');fit.textContent='';box.textContent='';
   if(!fdata||!fdata.days||!fdata.days.length){box.appendChild(el('div','lbl','No form data yet'));return}
   const rows=fdata.days.map(r=>({d:r[0],c:r[1],a:r[2],f:r[1]-r[2],p:r[0]>fdata.asOf}));
-  const i=rows.findIndex(r=>r.d===fdata.asOf),tix=rows.findIndex(r=>r.d===key(new Date())),ix=tix<0?i:tix,v=rows.slice(Math.max(0,ix-29)),ti=v.findIndex(r=>r.d===rows[ix].d),ai=Math.max(0,v.findIndex(r=>r.d===fdata.asOf)),n=v.length;
+  const i=rows.findIndex(r=>r.d===fdata.asOf),tix=rows.findIndex(r=>r.d===key(new Date())),ix=tix<0?i:tix,v=rows.slice(0),ti=v.findIndex(r=>r.d===rows[ix].d),ai=Math.max(0,v.findIndex(r=>r.d===fdata.asOf)),n=v.length;
   const mob=matchMedia('(max-width:600px)').matches,W=mob?360:760,L=40,R=8,T=30,PH=mob?180:220,B=24,H=T+PH+B,X=k=>L+k/(n-1)*(W-L-R);
   const FIT='#8ec5ff',FAT='#ffb27d';
   const panel=label=>mk('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':label});
@@ -329,10 +327,7 @@ function drawTests(){
   if(!tdata||tdata.length<1){sec.hidden=true;return}
   sec.hidden=false;
   const T=tdata,last=T[T.length-1],mob=matchMedia('(max-width:600px)').matches;
-  box.appendChild(el('div','lbl','FTP tests'));
-  const h=el('h2',null,T.length>1?'Same power, lower heart rate':'Ramp test');box.appendChild(h);
-  const ftps=T.map(t=>t.ftp+' W').join(' → ');
-  box.appendChild(el('p','sub',(T.length>1?'FTP '+ftps+(T[0].ftp?' (+'+Math.round((last.ftp/T[0].ftp-1)*100)+'%)':'')+'. ':'')+'Drag the slider to lock on a power and compare heart rate across tests.'));
+    box.appendChild(el('h2',null,'FTP tests'));
   const W=mob?360:760,H=mob?300:330,L=40,R=12,Tp=26,B=30,x0=60,x1=190,y0=100,y1=180;
   const X=w=>L+(w-x0)/(x1-x0)*(W-L-R),Y=b=>Tp+(y1-b)/(y1-y0)*(H-Tp-B);
   const svg=mk('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Heart rate against power for each ramp test'});
@@ -359,25 +354,22 @@ function drawTests(){
   box.appendChild(svg);
   const bar=el('div','lockbar'),dn=el('button',null,'−'),up=el('button',null,'+'),rg=document.createElement('input'),lab=el('div','w','');
   dn.setAttribute('aria-label','Lower locked power');up.setAttribute('aria-label','Raise locked power');
-  rg.type='range';rg.min=70;rg.max=180;rg.step=5;rg.value=lw;rg.setAttribute('aria-label','Locked power in watts');
+  rg.type='range';rg.min=70;rg.max=180;rg.step=10;rg.value=Math.round(lw/10)*10;rg.setAttribute('aria-label','Locked power in watts');
   lab.textContent='Lock '+lw+' W';
-  const go=v=>{lockW=Math.max(70,Math.min(180,v));drawTests();const r=$('ftpbox').querySelector('input[type=range]');if(r)r.focus({preventScroll:true})};
-  rg.oninput=()=>go(+rg.value);dn.onclick=()=>go(lw-5);up.onclick=()=>go(lw+5);
+  const go=v=>{lockW=Math.max(70,Math.min(180,Math.round(v/10)*10));drawTests();const r=$('ftpbox').querySelector('input[type=range]');if(r)r.focus({preventScroll:true})};
+  rg.oninput=()=>go(+rg.value);dn.onclick=()=>go(lw-10);up.onclick=()=>go(lw+10);
   bar.append(dn,rg,up,lab);box.appendChild(bar);
-  const ch=el('div','chips');
-  [['Endurance',85],['Tempo',110],['At old FTP',T[0].ftp],['At new FTP',last.ftp],['VO2max rep',146]].forEach(([n,w])=>{const b=el('button',null,n+' · '+w+' W');b.onclick=()=>go(w);ch.appendChild(b)});
-  box.appendChild(ch);
   T.forEach((t,i)=>{
     const hr=rows[i],d=el('div','trow'),dot=el('i');dot.style.background=TCOL[i%TCOL.length];
-    const mid=el('div');mid.appendChild(el('b',null,new Date(t.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' · '+t.source));
-    mid.appendChild(el('small',null,'FTP '+t.ftp+' W'+(t.note?' · '+t.note:'')+(t.peak?' · peak HR '+t.peak:'')));
+    const mid=el('div');mid.appendChild(el('b',null,new Date(t.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})));
+    const fd=i>0?t.ftp-T[0].ftp:0;mid.appendChild(el('small',null,'FTP '+t.ftp+' W'+(i>0?' ('+(fd>=0?'+':'−')+Math.abs(fd)+' W)':'')));
     const dl=el('div','delta');
     if(hr==null)dl.textContent='no data at '+lw+' W';
     else{const base=rows[0],txt=Math.round(hr)+' bpm · '+zoneOf(hr);dl.textContent=txt+(i>0&&base!=null?' · '+(hr-base>=0?'+':'−')+Math.abs(Math.round(hr-base)):'')}
     d.append(dot,mid,dl);box.appendChild(d);
   });
-  const zt=el('div','zt');['Power where HR reaches','Z2 124','Z3 136','Z4 148','Z5 160'].forEach((x,i)=>zt.appendChild(el('div','h'+(i?'':' n'),x)));
-  T.forEach((t,i)=>{const n=el('div','n',t.label);n.style.color=TCOL[i%TCOL.length];zt.appendChild(n);HZ.forEach(z=>zt.appendChild(el('div',null,pwAt(t.steps,z[1])+' W')))});
+  const zt=el('div','zt');['HR power','Z2 124','Z3 136','Z4 148','Z5 160'].forEach((x,i)=>zt.appendChild(el('div','h'+(i?'':' n'),x)));
+  T.forEach((t,i)=>{const n=el('div','n',new Date(t.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}));n.style.color=TCOL[i%TCOL.length];zt.appendChild(n);HZ.forEach(z=>zt.appendChild(el('div',null,pwAt(t.steps,z[1])+' W')))});
   box.appendChild(zt);
 }
 matchMedia('(max-width:600px)').addEventListener('change',()=>{drawForm();drawTests();render()});

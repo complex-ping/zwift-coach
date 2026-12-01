@@ -9,6 +9,7 @@ A personal cycling coach for [Claude Code](https://claude.com/claude-code). It r
 | Path | Purpose |
 |---|---|
 | `skills/zwift-coach/` | The coaching skill: workflows, training model, Zwift sync notes, plan generator |
+| `skills/zwift-coach-app/` | The maintenance skill: change the page, plan rules, publish, repair Zwift files |
 | `agents/zwift-coach.md` | A coach agent that uses the skill |
 | `athlete.json` | Your FTP, max HR, ride days, weekly targets |
 | `index.html`, `data.json` | The calendar page and the data it shows |
@@ -43,6 +44,8 @@ In Intervals.icu settings, open the Zwift box and choose **Connect**. Set the sa
 /zwift-coach what's my next ride and why?
 /zwift-coach move Saturday's ride to Monday
 /zwift-coach review this week
+/zwift-coach-app add a chart to the page
+/zwift-coach-app fix this broken Zwift file
 ```
 
 ## Change the plan

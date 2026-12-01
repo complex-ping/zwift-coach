@@ -3,7 +3,6 @@
 set -eu
 root="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$HOME/.claude/skills" "$HOME/.claude/agents"
-rm -rf "$HOME/.claude/skills/zwift-coach"
-cp -R "$root/skills/zwift-coach" "$HOME/.claude/skills/zwift-coach"
+for s in zwift-coach zwift-coach-app; do rm -rf "$HOME/.claude/skills/$s"; cp -R "$root/skills/$s" "$HOME/.claude/skills/$s"; done
 cp "$root/agents/zwift-coach.md" "$HOME/.claude/agents/zwift-coach.md"
-echo "Installed the zwift-coach skill and agent."
+echo "Installed the zwift-coach and zwift-coach-app skills and the agent."
