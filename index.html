@@ -50,6 +50,22 @@ dt{opacity:.75}dd{margin:0}
 .cw svg{display:block;width:100%;height:auto}.cw .cap{font-size:12px;opacity:.75;margin-top:4px}
 #fitsec,#formsec{background:linear-gradient(145deg,#6d5951 0%,#3d3537 55%,#2a2527 100%);color:#f3ece8;border-color:rgba(255,255,255,.12)}
 #fitsec svg,#formsec svg{display:block;width:100%;height:auto;touch-action:pan-y}
+#ftpsec{background:linear-gradient(145deg,#2f4a5a 0%,#26343d 55%,#1d252b 100%);color:#eef3f6;border-color:rgba(255,255,255,.12)}
+#ftpsec svg{display:block;width:100%;height:auto;touch-action:pan-y}
+#ftpsec h2{margin:2px 0 4px}
+#ftpsec .sub{font-size:13px;opacity:.8;margin:0 0 10px}
+.lockbar{display:flex;align-items:center;gap:10px;margin:8px 0 6px}
+.lockbar input[type=range]{flex:1;min-width:0;accent-color:#8ec5ff;height:28px}
+.lockbar button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;min-width:40px;min-height:40px;font-size:18px;color:inherit}
+.lockbar .w{font:13px "Space Mono",ui-monospace,monospace;min-width:92px;text-align:right}
+.trow{display:grid;grid-template-columns:12px 1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.12)}
+.trow i{width:10px;height:10px;border-radius:50%;display:block}
+.trow b{font-weight:600}.trow small{opacity:.75;display:block;font-size:12px}
+.delta{font:13px "Space Mono",ui-monospace,monospace;text-align:right}
+.zt{display:grid;grid-template-columns:minmax(70px,1.1fr) repeat(4,1fr);gap:2px 8px;margin-top:12px;font-size:12px}
+.zt div{padding:4px 0;border-top:1px solid rgba(255,255,255,.12)}.zt .h{opacity:.75;border-top:0}.zt .n{opacity:.9}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.chips button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 11px;font-size:12px;color:inherit}
 #agenda{display:none}
 .aw{margin-top:16px}.awh{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:4px}
 .awh h3{font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-weight:400;font-size:24px;margin:2px 0 0}
@@ -85,6 +101,7 @@ dt{opacity:.75}dd{margin:0}
 <div id="dwrap" hidden><section id="detail" aria-live="polite"></section></div>
 <section class="card" id="fitsec"><div id="fit"></div></section>
 <section class="card" id="formsec"><div id="fchart"></div></section>
+<section class="card" id="ftpsec" hidden><div id="ftpbox"></div></section>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -300,7 +317,70 @@ function drawRec(){
   svg.addEventListener('pointermove',e=>{const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W;show(Math.max(0,Math.min(n-1,Math.round((x-L)/(W-L-R)*(n-1)))))});
   box.appendChild(svg);
 }
-matchMedia('(max-width:600px)').addEventListener('change',()=>{drawForm();render()});
+
+let tdata=[],hzones=null,lockW=120;
+const TCOL=['#d9b27c','#8ec5ff','#ff8fb1'];
+const HZ=[['Z2',124,'#4a90d9'],['Z3',136,'#3fb37f'],['Z4',148,'#e6c229'],['Z5',160,'#f0903a']];
+function hrAt(st,w){if(w<st[0][0]||w>st[st.length-1][0])return null;for(let i=0;i<st.length-1;i++)if(w<=st[i+1][0]){const a=st[i],b=st[i+1];return a[1]+(b[1]-a[1])*(w-a[0])/(b[0]-a[0])}return st[st.length-1][1]}
+function pwAt(st,hr){if(hr<=st[0][1])return '<'+st[0][0];for(let i=0;i<st.length-1;i++){const a=st[i],b=st[i+1];if(a[1]<hr&&hr<=b[1])return String(Math.round(a[0]+(b[0]-a[0])*(hr-a[1])/(b[1]-a[1])))}return '—'}
+function zoneOf(hr){let z='Z1';HZ.forEach(h=>{if(hr>=h[1])z=h[0]});return z}
+function drawTests(){
+  const sec=$('ftpsec'),box=$('ftpbox');box.textContent='';
+  if(!tdata||tdata.length<1){sec.hidden=true;return}
+  sec.hidden=false;
+  const T=tdata,last=T[T.length-1],mob=matchMedia('(max-width:600px)').matches;
+  box.appendChild(el('div','lbl','FTP tests'));
+  const h=el('h2',null,T.length>1?'Same power, lower heart rate':'Ramp test');box.appendChild(h);
+  const ftps=T.map(t=>t.ftp+' W').join(' → ');
+  box.appendChild(el('p','sub',(T.length>1?'FTP '+ftps+(T[0].ftp?' (+'+Math.round((last.ftp/T[0].ftp-1)*100)+'%)':'')+'. ':'')+'Drag the slider to lock on a power and compare heart rate across tests.'));
+  const W=mob?360:760,H=mob?300:330,L=40,R=12,Tp=26,B=30,x0=60,x1=190,y0=100,y1=180;
+  const X=w=>L+(w-x0)/(x1-x0)*(W-L-R),Y=b=>Tp+(y1-b)/(y1-y0)*(H-Tp-B);
+  const svg=mk('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Heart rate against power for each ramp test'});
+  HZ.forEach((z,i)=>{const top=i<HZ.length-1?HZ[i+1][1]:y1,a=Math.max(z[1],y0);
+    svg.appendChild(mk('rect',{x:L,y:Y(Math.min(top,y1)),width:W-L-R,height:Y(a)-Y(Math.min(top,y1)),fill:z[2],'fill-opacity':.13}));
+    svg.appendChild(mk('text',{x:W-R-4,y:Y(Math.min(top,y1))+12,'text-anchor':'end','font-size':10,fill:'currentColor','fill-opacity':.7},z[0]+' · '+z[1]+(i<HZ.length-1?'–'+(top-1):'+')+' bpm'))});
+  for(let b=y0;b<=y1;b+=20){svg.appendChild(mk('line',{x1:L,x2:W-R,y1:Y(b),y2:Y(b),stroke:'currentColor','stroke-opacity':.12}));svg.appendChild(mk('text',{x:L-5,y:Y(b)+3,'text-anchor':'end','font-size':10,fill:'currentColor','fill-opacity':.75},b))}
+  for(let w=x0;w<=x1;w+=20)svg.appendChild(mk('text',{x:X(w),y:H-10,'text-anchor':'middle','font-size':10,fill:'currentColor','fill-opacity':.75},w+' W'));
+  T.forEach((t,i)=>{
+    const c=TCOL[i%TCOL.length],P=t.steps.map(s=>[X(s[0]),Y(s[1])]);
+    svg.appendChild(mk('path',{d:seg(P,tang(P),0,P.length-1),fill:'none',stroke:c,'stroke-width':2.6,'stroke-linecap':'round'}));
+    t.steps.forEach(s=>svg.appendChild(mk('circle',{cx:X(s[0]),cy:Y(s[1]),r:2.4,fill:c})));
+    if(t.ftp>=x0&&t.ftp<=x1){const fx=X(t.ftp);
+      svg.appendChild(mk('line',{x1:fx,x2:fx,y1:Tp-4,y2:H-B,stroke:c,'stroke-opacity':.55,'stroke-dasharray':'4 4'}));
+      svg.appendChild(mk('path',{d:'M'+fx+' '+(Tp-14)+'l6 6l-6 6l-6 -6z',fill:c}));
+      const left=i%2===0;svg.appendChild(mk('text',{x:left?fx-9:fx+9,y:Tp-7,'text-anchor':left?'end':'start','font-size':11,fill:c},'FTP '+t.ftp+' W'))}
+  });
+  const lw=Math.max(x0,Math.min(x1,lockW));
+  svg.appendChild(mk('line',{x1:X(lw),x2:X(lw),y1:Tp,y2:H-B,stroke:'#fff','stroke-width':1.6,'stroke-opacity':.9}));
+  const rows=[];
+  T.forEach((t,i)=>{const hr=hrAt(t.steps,lw);rows.push(hr);if(hr==null)return;const c=TCOL[i%TCOL.length];
+    svg.appendChild(mk('circle',{cx:X(lw),cy:Y(hr),r:5.5,fill:c,stroke:'#fff','stroke-width':1.5}));
+    svg.appendChild(mk('text',{x:X(lw)+(X(lw)>W-70?-10:10),y:Y(hr)+4,'text-anchor':X(lw)>W-70?'end':'start','font-size':12,'font-weight':600,fill:c},Math.round(hr)))});
+  box.appendChild(svg);
+  const bar=el('div','lockbar'),dn=el('button',null,'−'),up=el('button',null,'+'),rg=document.createElement('input'),lab=el('div','w','');
+  dn.setAttribute('aria-label','Lower locked power');up.setAttribute('aria-label','Raise locked power');
+  rg.type='range';rg.min=70;rg.max=180;rg.step=5;rg.value=lw;rg.setAttribute('aria-label','Locked power in watts');
+  lab.textContent='Lock '+lw+' W';
+  const go=v=>{lockW=Math.max(70,Math.min(180,v));drawTests();const r=$('ftpbox').querySelector('input[type=range]');if(r)r.focus({preventScroll:true})};
+  rg.oninput=()=>go(+rg.value);dn.onclick=()=>go(lw-5);up.onclick=()=>go(lw+5);
+  bar.append(dn,rg,up,lab);box.appendChild(bar);
+  const ch=el('div','chips');
+  [['Endurance',85],['Tempo',110],['At old FTP',T[0].ftp],['At new FTP',last.ftp],['VO2max rep',146]].forEach(([n,w])=>{const b=el('button',null,n+' · '+w+' W');b.onclick=()=>go(w);ch.appendChild(b)});
+  box.appendChild(ch);
+  T.forEach((t,i)=>{
+    const hr=rows[i],d=el('div','trow'),dot=el('i');dot.style.background=TCOL[i%TCOL.length];
+    const mid=el('div');mid.appendChild(el('b',null,new Date(t.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' · '+t.source));
+    mid.appendChild(el('small',null,'FTP '+t.ftp+' W'+(t.note?' · '+t.note:'')+(t.peak?' · peak HR '+t.peak:'')));
+    const dl=el('div','delta');
+    if(hr==null)dl.textContent='no data at '+lw+' W';
+    else{const base=rows[0],txt=Math.round(hr)+' bpm · '+zoneOf(hr);dl.textContent=txt+(i>0&&base!=null?' · '+(hr-base>=0?'+':'−')+Math.abs(Math.round(hr-base)):'')}
+    d.append(dot,mid,dl);box.appendChild(d);
+  });
+  const zt=el('div','zt');['Power where HR reaches','Z2 124','Z3 136','Z4 148','Z5 160'].forEach((x,i)=>zt.appendChild(el('div','h'+(i?'':' n'),x)));
+  T.forEach((t,i)=>{const n=el('div','n',t.label);n.style.color=TCOL[i%TCOL.length];zt.appendChild(n);HZ.forEach(z=>zt.appendChild(el('div',null,pwAt(t.steps,z[1])+' W')))});
+  box.appendChild(zt);
+}
+matchMedia('(max-width:600px)').addEventListener('change',()=>{drawForm();drawTests();render()});
 $('prev').onclick=()=>{view.setDate(view.getDate()-7);render()};
 $('next').onclick=()=>{view.setDate(view.getDate()+7);render()};
 render();
@@ -309,9 +389,9 @@ async function load(){
     const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});
     if(!r.ok)throw new Error(r.status);
     const d=await r.json();
-    FTP=d.ftp||FTP;events=d.events||[];fdata=d.form||null;
+    FTP=d.ftp||FTP;events=d.events||[];fdata=d.form||null;tdata=d.tests||[];hzones=d.hrZones||null;
     $('status').textContent='Updated '+new Date(d.updatedAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-    render();drawForm();
+    render();drawForm();drawTests();
   }catch(e){$('status').textContent='Couldn’t load data.json.'}
 }
 // Clears a key saved by the earlier live-chart version of this page.

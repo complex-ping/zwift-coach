@@ -1,7 +1,7 @@
 {
-  "ftp": 125,
-  "ftp_source": "ramp test",
-  "max_hr": 175,
+  "ftp": 135,
+  "ftp_source": "ramp test 2026-12-01 (75% of best minute, 180 W)",
+  "max_hr": 172,
   "ride_days": {
     "key": "wed",
     "threshold": "sat",
@@ -17,12 +17,34 @@
   ],
   "plan": {
     "first_monday": "2026-11-02",
-    "end": "2027-01-02",
+    "end": "2027-02-06",
     "z2_z3_credit": {
       "2026-11-02": 60
     }
   },
   "strength": "1-2 full-body sessions a week; best on Mon or Thu, not the day before a hard ride",
   "gym": "Mon, Wed, Fri (leg day)",
-  "note": "Pinned days in build_plan.py override ride_days from Nov 16 (Tue/Sun, then Tue/Sat from Nov 23; gym Mon/Wed/Fri)"
+  "note": "Weekly targets are minutes by heart rate: Z2-3 = 124-147 bpm, Z4-5 = 148+ bpm. Pinned days in build_plan.py override ride_days (Tue/Sat from Nov 23, gym Mon/Wed/Fri). Max 120 min per ride.",
+  "hr_zone_targets": true,
+  "hr_zones": {
+    "method": "HR reserve, resting 51",
+    "z2": [
+      124,
+      135
+    ],
+    "z3": [
+      136,
+      147
+    ],
+    "z4": [
+      148,
+      159
+    ],
+    "z5": [
+      160,
+      172
+    ]
+  },
+  "max_ride_min": 120,
+  "ride_days_fixed": "Tue and Sat"
 }

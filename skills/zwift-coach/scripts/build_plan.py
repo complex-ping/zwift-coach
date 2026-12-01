@@ -156,8 +156,9 @@ def recovery(blocks):
 
 
 def ramp_test(tail=0):
-    # Each step adds about 20 W at 125 W FTP, the standard ramp protocol.
-    climb = [steady(1, pct) for pct in (64, 80, 96, 112, 128, 144, 160, 176)]
+    # Same protocol as Zwift's FTP Ramp Test [Lite]: +10 W every minute from 60 W, so tests compare like for like.
+    # Percentages are fixed at the 135 W FTP of 2026-12-01; they are not meant to rescale.
+    climb = [steady(1, round(w / 1.35)) for w in range(60, 221, 10)]
     return {
         "name": "Ramp Test",
         "type": "test",
@@ -174,17 +175,83 @@ def ramp_test(tail=0):
     }
 
 
+def flat_steps(workout):
+    return [st for sec in workout["sections"] for _ in range(sec["repeat"]) for st in sec["steps"]]
+
+
+def percent_samples(workout):
+    for st in flat_steps(workout):
+        for i in range(st["sec"]):
+            yield st["from"] + (st["to"] - st["from"]) * i / st["sec"]
+
+
+
+MAX_RIDE_MIN = 120  # hard cap per day; if time is short, trim Z2-3 before Z4-5
+
+# HR response model, fitted to the athlete's Nov 2026 Zwift rides (see references/training-model.md).
+# Steady-state HR at a power, a first-order lag toward it, and a slow upward drift in long rides.
+HR_CURVE = [(0, 80), (50, 100), (75, 119), (90, 129), (112, 141), (134, 155), (170, 175)]
+HR_TAU = 55.0       # seconds
+HR_DRIFT = 0.32     # bpm per minute of riding
+HR_DRIFT_CAP = 11.6  # bpm
+Z23_LOW, Z45_LOW = 124, 148  # athlete's HR zones: Z2-3 = 124-147 bpm, Z4-5 = 148+ bpm
+
+
+def hr_minutes(workout, ftp):
+    """Estimated minutes with HR in zones 2-3 and 4-5. Rough: within about 4 minutes per ride."""
+    def steady_hr(p):
+        for (x0, y0), (x1, y1) in zip(HR_CURVE, HR_CURVE[1:]):
+            if p <= x1:
+                return y0 + (y1 - y0) * (max(p, x0) - x0) / (x1 - x0)
+        return HR_CURVE[-1][1]
+    hr, z23, z45, t = 95.0, 0, 0, 0
+    for pct in percent_samples(workout):
+        watts = pct * ftp / 100
+        hr += (steady_hr(watts) + min(HR_DRIFT * t / 60, HR_DRIFT_CAP) - hr) / HR_TAU
+        t += 1
+        if hr >= Z45_LOW:
+            z45 += 1
+        elif hr >= Z23_LOW:
+            z23 += 1
+    return round(z23 / 60, 1), round(z45 / 60, 1)
+
+
+def total_minutes(workout):
+    return sum(st["sec"] for st in flat_steps(workout)) / 60
+
+
+def fill(workout, cap=MAX_RIDE_MIN, base=60, lift=70):
+    """Add zone 2 time after the main set, up to the daily cap. Z2-3 gives way first, never the intervals."""
+    room = int(cap - total_minutes(workout))
+    blocks, rest = divmod(max(room, 0), 15)
+    secs = []
+    if blocks:
+        secs.append(section("Endurance", [steady(12, base), steady(3, lift)], blocks))
+    if rest >= 5:
+        secs.append(section("Endurance", [steady(rest, base)]))
+    if secs:
+        workout["name"] += " + Endurance"
+        workout["notes"] += " Then settle into steady zone 2. Short on time? Cut the endurance, not the intervals."
+        workout["sections"][2:2] = secs
+    return workout
+
+
 # One row per training week, Monday first: (phase, key day, threshold day, endurance day).
 WEEKS = [
     ("Build 1", easy_endurance(60, "thu"), vo2(5, 3, 108, 10), None),
     ("Build 1", None, vo2_long(5, 4, 108, 3), endurance(6)),
     ("Build 1", on(vo2_long(5, 4, 108, 2), "tue"), None, on(sweet_long(3, 12, 90, 4), "sun")),
     ("Build 1", on(vo2_long(5, 4, 108, 2, 0, 60), "thu"), None, on(sweet_long(3, 15, 90, 3, 60), "sat")),
-    ("Test", on(ramp_test(27), "tue"), None, on(sweet_long(3, 8, 95, 6, 60), "sat")),
-    ("Build 2", on(vo2_long(5, 4, 110, 2, 0, 60), "tue"), None, on(sweet_long(2, 20, 90, 3, 60), "sat")),
-    ("Build 2", on(vo2_long(6, 4, 108, 1, 0, 60), "tue"), None, on(sweet_long(3, 15, 90, 3, 60), "sat")),
-    ("Build 3", on(vo2_long(5, 4, 110, 2, 0, 60), "tue"), None, on(sweet_long(3, 15, 90, 3, 60), "sat")),
-    ("Test", on(ramp_test(27), "tue"), None, on(sweet_long(3, 8, 95, 6, 60), "sat")),
+    ("Capped", on(ramp_test(), "tue"), None, on(fill(threshold(1, 15, 90, 4, 0, 60)), "sat")),
+    ("Build 1", on(fill(vo2(5, 4, 108, 0, 60)), "tue"), None, on(fill(threshold(2, 15, 88, 4, 0, 60)), "sat")),
+    ("Build 1", on(fill(vo2(5, 4, 110, 0, 60)), "tue"), None, on(fill(threshold(3, 12, 88, 4, 0, 60)), "sat")),
+    ("Build 1", on(fill(vo2(6, 4, 108, 0, 60)), "tue"), None, on(fill(threshold(2, 20, 88, 4, 0, 60)), "sat")),
+    ("Build 1", on(fill(vo2(5, 4, 108, 0, 60)), "tue"), None, on(fill(threshold(2, 15, 90, 4, 0, 60)), "sat")),
+    ("Build 2", on(fill(vo2(5, 5, 106, 0, 60)), "tue"), None, on(fill(threshold(3, 12, 90, 4, 0, 60)), "sat")),
+    ("Build 2", on(fill(vo2(6, 4, 110, 0, 60)), "tue"), None, on(fill(threshold(2, 20, 90, 4, 0, 60)), "sat")),
+    ("Build 2", on(fill(vo2(5, 5, 108, 0, 60)), "tue"), None, on(fill(threshold(3, 15, 88, 4, 0, 60)), "sat")),
+    ("Build 2", on(fill(vo2(6, 4, 112, 0, 60)), "tue"), None, on(fill(threshold(2, 20, 92, 4, 0, 60)), "sat")),
+    ("Test", on(ramp_test(80), "tue"), None, on(fill(threshold(2, 12, 88, 4, 0, 60)), "sat")),
 ]
 
 SLOTS = ("key", "threshold", "endurance")
@@ -209,16 +276,6 @@ def to_intervals_text(workout):
     return "\n".join(lines).strip()
 
 
-def flat_steps(workout):
-    return [st for sec in workout["sections"] for _ in range(sec["repeat"]) for st in sec["steps"]]
-
-
-def percent_samples(workout):
-    for st in flat_steps(workout):
-        for i in range(st["sec"]):
-            yield st["from"] + (st["to"] - st["from"]) * i / st["sec"]
-
-
 def zone_of(pct):
     for i, top in enumerate(ZONE_TOPS):
         if pct <= top:
@@ -226,7 +283,7 @@ def zone_of(pct):
     return 7
 
 
-def metrics(workout):
+def metrics(workout, ftp=None):
     secs = [0] * 8
     total = 0
     fourth = 0.0
@@ -240,6 +297,7 @@ def metrics(workout):
         "tss": round(total / 3600 * intensity**2 * 100),
         "z23": round((secs[2] + secs[3]) / 60, 1),
         "z45": round((secs[4] + secs[5]) / 60, 1),
+        **({"z23": hr_minutes(workout, ftp)[0], "z45": hr_minutes(workout, ftp)[1]} if ftp else {}),
     }
 
 
@@ -258,7 +316,7 @@ def build(athlete):
             day = monday + timedelta(days=offset)
             if day > end:
                 continue
-            ride = {"date": day.isoformat(), "phase": phase, "workout": workout, **metrics(workout)}
+            ride = {"date": day.isoformat(), "phase": phase, "workout": workout, **metrics(workout, athlete.get("ftp") if athlete.get("hr_zone_targets") else None)}
             rides.append(ride)
         workouts.extend(rides)
         weeks.append({
@@ -273,15 +331,19 @@ def build(athlete):
     return workouts, weeks
 
 
-def report(weeks, targets, credit):
+def report(weeks, targets, credit, since=None):
     print(f"{'week of':<12}{'phase':<10}{'min':>5}{'TSS':>5}{'Z2-3':>6}{'Z4-5':>6}  status")
     missed_hard = False
     for wk in weeks:
         wk["z23"] += credit.get(wk["monday"], 0)
+        if since and wk["monday"] < since:
+            continue
         z23_ok = wk["z23"] >= targets["z2_z3_min"]
         z45_ok = wk["z45"] >= targets["z4_z5_min"]
         if z23_ok and z45_ok:
             status = "on target"
+        elif wk["phase"] == "Capped":
+            status = "Z2-3 limited by the 2 h/day cap"
         else:
             status = "MISSES TARGET"
             missed_hard = True
@@ -348,6 +410,7 @@ def merge_actuals(events, actuals):
             target["status"] = "done"
         else:
             events.append({"id": f"a_{done['date']}", "type": "endurance", "status": "done", **done})
+    events = [e for e in events if e["date"] not in actuals.get("skipped", []) or e.get("status") == "done"]
     for moved in actuals.get("moved", []):
         target = by_date.get(moved["from"])
         if target:
@@ -367,7 +430,11 @@ def main():
     with open(args.athlete) as f:
         athlete = json.load(f)
     rides, weeks = build(athlete)
-    ok = report(weeks, athlete["weekly_targets"], athlete["plan"].get("z2_z3_credit", {}))
+    since = None
+    if args.today:
+        d = date.fromisoformat(args.today)
+        since = (d - timedelta(days=d.weekday())).isoformat()
+    ok = report(weeks, athlete["weekly_targets"], athlete["plan"].get("z2_z3_credit", {}), since)
 
     if args.out_events:
         keep = [r for r in rides if not args.today or r["date"] >= args.today]
@@ -383,6 +450,8 @@ def main():
             "ftp": athlete["ftp"],
             "events": merge_actuals([to_page_event(r, athlete["ftp"]) for r in rides], actuals),
             "form": actuals.get("form"),
+            "tests": actuals.get("tests"),
+            "hrZones": athlete.get("hr_zones"),
         }
         with open(args.out_page, "w") as f:
             json.dump(page, f, ensure_ascii=False, separators=(",", ":"))
