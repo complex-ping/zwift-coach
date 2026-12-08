@@ -22,7 +22,7 @@ Heart-rate zones (HR reserve method, max 172, resting 51; set in Intervals.icu o
 | Z4 | 148-159 |
 | Z5 | 160-172 |
 
-**Weekly targets are measured in these HR zones**, not power zones: at least 150 minutes with HR 124-147 (Z2-3) and at least 15 minutes with HR 148+ (Z4-5). `build_plan.py` estimates them with an HR response model (`hr_minutes`), fitted to the athlete's Nov 2026 rides and checked against the Dec 1 ramp test (model 7.7 / 5.9 min, actual 7.8 / 6.5). It runs a few minutes high on VO2max days.
+**Weekly targets are measured in these HR zones**, not power zones, and are a range, not just a floor (athlete, 2026-12-08): 150-160 minutes with HR 124-147 (Z2-3) and 15-20 minutes with HR 148+ (Z4-5). Do not plan above the range. `build_plan.py` estimates them with an HR response model (`hr_minutes`), fitted to the athlete's Nov 2026 rides and checked against the Dec 1 ramp test (model 7.7 / 5.9 min, actual 7.8 / 6.5). It runs a few minutes high on VO2max days.
 
 Power sets the target. HR is a cross-check, using max HR rather than an assumed threshold HR:
 
@@ -64,13 +64,15 @@ VO2max sessions are 4×4 from Dec 15 (athlete's choice on 2026-12-08, after 5×4
 |---|---|---|
 | Nov 30 | Ramp test (done) | Sweet spot 1×15 at 88% + endurance (done: 31 min Z4-5) |
 | Dec 7 | VO2max 5×4 at 106% (done: 22 min Z4-5) | Tempo 2×20 at 76% |
-| Dec 14 | VO2max 4×4 at 108% | Tempo 2×20 at 78% |
+| Dec 14 | VO2max 4×4 at 108% | Tempo 2×20 at 76% |
 | Dec 21 | VO2max 4×4 at 108% | Tempo 3×15 at 76% |
-| Dec 28 | VO2max 4×4 at 110% | Tempo 2×20 at 78% |
+| Dec 28 | VO2max 4×4 at 110% | Tempo 2×20 at 76% |
 | Jan 4 | VO2max 4×4 at 110% | Tempo 3×15 at 76% |
 | Jan 11 | VO2max 4×4 at 110% | Tempo 2×25 at 76% |
-| Jan 18 | VO2max 4×4 at 112% | Tempo 3×15 at 78% |
-| Jan 25 | VO2max 4×4 at 112% | Tempo 2×20 at 78% |
+| Jan 18 | VO2max 4×4 at 112% | Tempo 3×15 at 76% |
+| Jan 25 | VO2max 4×4 at 112% | Tempo 2×20 at 76% |
 | Feb 1 | Ramp test + 45 min easy | Tempo 2×12 at 78% |
 
 The HR model matched the Dec 8 ride closely (57.5 / 21.5 estimated, 56 / 21.6 recorded) but missed Dec 5 by a wide margin (13 estimated, 31 recorded in Z4-5, on a hilly route). Refitting to include it made the other rides worse, so the model was left unchanged. Watch the next tempo rides.
+
+Z4-5 comes from the Tuesday session alone; keep Saturday tempo at 76% FTP or lower so it adds none. Planned weeks estimate 154-159 minutes in Z2-3 and 17-19 in Z4-5.

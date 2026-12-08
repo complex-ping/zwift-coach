@@ -241,7 +241,7 @@ def sized(workout):
     return workout
 
 
-Z23_AIM = 160  # estimated minutes; the model runs a few minutes high on VO2max days, and the target is 150
+Z23_AIM = 154  # estimated minutes: the athlete wants weeks of 150-160 in Z2-3 (and 15-20 in Z4-5)
 SAT_SHARE = 0.6
 
 
@@ -286,13 +286,13 @@ WEEKS = [
     ("Build 1", on(vo2_long(5, 4, 108, 2, 0, 60), "thu"), None, on(sweet_long(3, 15, 90, 3, 60), "sat")),
     ("Capped", on(ramp_test(), "tue"), None, on(sized(threshold(1, 15, 88, 4, 0, 60)), "sat")),
     ("Build 1", on(sized(vo2(5, 4, 106, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 76, 4, 0, 60)), "sat")),
-    ("Build 1", on(sized(vo2(4, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(4, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 76, 4, 0, 60)), "sat")),
     ("Build 1", on(sized(vo2(4, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
-    ("Build 1", on(sized(vo2(4, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(4, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 76, 4, 0, 60)), "sat")),
     ("Build 2", on(sized(vo2(4, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
     ("Build 2", on(sized(vo2(4, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 25, 76, 4, 0, 60)), "sat")),
-    ("Build 2", on(sized(vo2(4, 4, 112, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 78, 4, 0, 60)), "sat")),
-    ("Build 2", on(sized(vo2(4, 4, 112, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(4, 4, 112, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(4, 4, 112, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 76, 4, 0, 60)), "sat")),
     ("Test", on(sized(ramp_test()), "tue"), None, on(sized(threshold(2, 12, 78, 4, 0, 60)), "sat")),
 ]
 

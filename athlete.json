@@ -9,7 +9,9 @@
   },
   "weekly_targets": {
     "z2_z3_min": 150,
-    "z4_z5_min": 15
+    "z2_z3_max": 160,
+    "z4_z5_min": 15,
+    "z4_z5_max": 20
   },
   "goals": [
     "Increase FTP",
