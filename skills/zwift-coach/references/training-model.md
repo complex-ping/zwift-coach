@@ -58,17 +58,19 @@ Change one variable at a time, in this order: complete all reps, add time in zon
 
 ## Current block
 
+VO2max sessions are 4×4 from Dec 15 (athlete's choice on 2026-12-08, after 5×4 gave 22 minutes in Z4-5 against a 15-minute target). Progress by power, not reps. Completed rides count with their recorded HR minutes (`plan.done_hr` in `athlete.json`), and the rest of that week is sized from them.
+
 | Week of | Tuesday | Saturday |
 |---|---|---|
-| Nov 30 | Ramp test (done) | Sweet spot 1×15 at 88% + endurance, 119 min (Z2-3 limited by the cap) |
-| Dec 7 | VO2max 5×4 at 106% | Tempo 2×20 at 76% |
-| Dec 14 | VO2max 5×4 at 108% | Tempo 2×20 at 78% |
-| Dec 21 | VO2max 6×4 at 108% | Tempo 3×15 at 76% |
-| Dec 28 | VO2max 5×4 at 110% | Tempo 2×20 at 78% |
-| Jan 4 | VO2max 5×5 at 106% | Tempo 3×15 at 76% |
-| Jan 11 | VO2max 6×4 at 110% | Tempo 2×25 at 76% |
-| Jan 18 | VO2max 5×5 at 108% | Tempo 3×15 at 78% |
-| Jan 25 | VO2max 6×4 at 112% | Tempo 2×20 at 78% |
+| Nov 30 | Ramp test (done) | Sweet spot 1×15 at 88% + endurance (done: 31 min Z4-5) |
+| Dec 7 | VO2max 5×4 at 106% (done: 22 min Z4-5) | Tempo 2×20 at 76% |
+| Dec 14 | VO2max 4×4 at 108% | Tempo 2×20 at 78% |
+| Dec 21 | VO2max 4×4 at 108% | Tempo 3×15 at 76% |
+| Dec 28 | VO2max 4×4 at 110% | Tempo 2×20 at 78% |
+| Jan 4 | VO2max 4×4 at 110% | Tempo 3×15 at 76% |
+| Jan 11 | VO2max 4×4 at 110% | Tempo 2×25 at 76% |
+| Jan 18 | VO2max 4×4 at 112% | Tempo 3×15 at 78% |
+| Jan 25 | VO2max 4×4 at 112% | Tempo 2×20 at 78% |
 | Feb 1 | Ramp test + 45 min easy | Tempo 2×12 at 78% |
 
-Estimated weekly minutes: Z2-3 about 160, Z4-5 about 19-52. Rides run 80-120 minutes.
+The HR model matched the Dec 8 ride closely (57.5 / 21.5 estimated, 56 / 21.6 recorded) but missed Dec 5 by a wide margin (13 estimated, 31 recorded in Z4-5, on a hilly route). Refitting to include it made the other rides worse, so the model was left unchanged. Watch the next tempo rides.

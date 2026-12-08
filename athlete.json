@@ -20,6 +20,20 @@
     "end": "2027-02-06",
     "z2_z3_credit": {
       "2026-11-02": 60
+    },
+    "done_hr": {
+      "2026-12-01": [
+        7.8,
+        6.5
+      ],
+      "2026-12-05": [
+        87.5,
+        30.5
+      ],
+      "2026-12-08": [
+        56.0,
+        21.6
+      ]
     }
   },
   "strength": "1-2 full-body sessions a week; best on Mon or Thu, not the day before a hard ride",
@@ -46,5 +60,6 @@
     ]
   },
   "max_ride_min": 120,
-  "ride_days_fixed": "Tue and Sat"
+  "ride_days_fixed": "Tue and Sat",
+  "vo2max_format": "4×4; progress by power, not reps (athlete's choice 2026-12-08)"
 }

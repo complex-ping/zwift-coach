@@ -245,13 +245,13 @@ Z23_AIM = 160  # estimated minutes; the model runs a few minutes high on VO2max 
 SAT_SHARE = 0.6
 
 
-def size_week(workouts, ftp, cap=MAX_RIDE_MIN, aim=Z23_AIM):
+def size_week(workouts, ftp, cap=MAX_RIDE_MIN, aim=Z23_AIM, banked=0):
     """Add endurance to the flagged workouts of one week: just enough for the Z2-3 aim, never past the cap."""
     todo = [w for w in workouts if w.get("sized")]
     fixed = [w for w in workouts if not w.get("sized")]
     if not todo:
         return
-    have = sum(hr_minutes(w, ftp)[0] for w in workouts)
+    have = banked + sum(hr_minutes(w, ftp)[0] for w in workouts)
     need = max(0, aim - have)
     room = [max(0, int(cap - total_minutes(w))) for w in todo]
     share = [SAT_SHARE if i == len(todo) - 1 else (1 - SAT_SHARE) / max(1, len(todo) - 1) for i in range(len(todo))]
@@ -260,7 +260,7 @@ def size_week(workouts, ftp, cap=MAX_RIDE_MIN, aim=Z23_AIM):
     for _ in range(40):
         got = sum(hr_minutes(fill_minutes(copy_workout(w), add[i]), ftp)[0] for i, w in enumerate(todo)) \
             + sum(hr_minutes(w, ftp)[0] for w in fixed)
-        if got >= aim:
+        if got + banked >= aim:
             break
         grown = False
         for i in sorted(range(len(todo)), key=lambda k: -share[k]):
@@ -286,13 +286,13 @@ WEEKS = [
     ("Build 1", on(vo2_long(5, 4, 108, 2, 0, 60), "thu"), None, on(sweet_long(3, 15, 90, 3, 60), "sat")),
     ("Capped", on(ramp_test(), "tue"), None, on(sized(threshold(1, 15, 88, 4, 0, 60)), "sat")),
     ("Build 1", on(sized(vo2(5, 4, 106, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 76, 4, 0, 60)), "sat")),
-    ("Build 1", on(sized(vo2(5, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
-    ("Build 1", on(sized(vo2(6, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
-    ("Build 1", on(sized(vo2(5, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
-    ("Build 2", on(sized(vo2(5, 5, 106, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
-    ("Build 2", on(sized(vo2(6, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 25, 76, 4, 0, 60)), "sat")),
-    ("Build 2", on(sized(vo2(5, 5, 108, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 78, 4, 0, 60)), "sat")),
-    ("Build 2", on(sized(vo2(6, 4, 112, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(4, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(4, 4, 108, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
+    ("Build 1", on(sized(vo2(4, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(4, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 76, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(4, 4, 110, 0, 60)), "tue"), None, on(sized(threshold(2, 25, 76, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(4, 4, 112, 0, 60)), "tue"), None, on(sized(threshold(3, 15, 78, 4, 0, 60)), "sat")),
+    ("Build 2", on(sized(vo2(4, 4, 112, 0, 60)), "tue"), None, on(sized(threshold(2, 20, 78, 4, 0, 60)), "sat")),
     ("Test", on(sized(ramp_test()), "tue"), None, on(sized(threshold(2, 12, 78, 4, 0, 60)), "sat")),
 ]
 
@@ -350,7 +350,10 @@ def build(athlete):
     workouts, weeks = [], []
     for w, (phase, *slots) in enumerate(WEEKS):
         monday = first_monday + timedelta(weeks=w)
-        size_week([x for x in slots if x is not None], athlete.get("ftp", 135))
+        done = athlete["plan"].get("done_hr", {})
+        dates = {id(x): (monday + timedelta(days=DAYS.index(x["day"]))).isoformat() for x in slots if x and "day" in x}
+        banked = sum(done[d][0] for d in dates.values() if d in done)
+        size_week([x for x in slots if x is not None and dates.get(id(x)) not in done], athlete.get("ftp", 135), banked=banked)
         rides = []
         for slot, workout in zip(SLOTS, slots):
             if workout is None:
@@ -360,6 +363,8 @@ def build(athlete):
             if day > end:
                 continue
             ride = {"date": day.isoformat(), "phase": phase, "workout": workout, **metrics(workout, athlete.get("ftp") if athlete.get("hr_zone_targets") else None)}
+            if day.isoformat() in done:
+                ride["z23"], ride["z45"] = done[day.isoformat()]
             rides.append(ride)
         workouts.extend(rides)
         weeks.append({
